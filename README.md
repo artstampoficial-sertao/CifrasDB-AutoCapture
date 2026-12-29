@@ -8,4 +8,19 @@ Captura individual autorizada, interface HTML, FastAPI, Playwright e OCR espacia
 Usar fixtures sintéticas para testes de OCR e alinhamento. A Tua Palavra — Larissa Pires é referência de metadados, não de conteúdo a copiar. Diagnosticar falhas de OCR Android e interpretar links compartilhados.
 
 ## Estado
-Especificação inicial; captura real e OCR ainda não validados.
+API e interface de envio de imagem implementadas; captura automática por URL e validação integral pendentes.
+
+## Executar localmente
+
+```sh
+python -m pip install -r requirements.txt
+python -m playwright install chromium
+python -m uvicorn app:app --host 127.0.0.1 --port 8000
+```
+Instale Tesseract e o idioma português (`tesseract-ocr-por` no Ubuntu). Abra http://127.0.0.1:8000 e consulte `/api/diagnostics`. No Android, localhost aponta para o próprio celular: utilize um servidor acessível e protegido, não exponha a API diretamente à internet.
+
+## Testes
+
+```sh
+python -m unittest discover -v
+```
