@@ -24,3 +24,6 @@ Instale Tesseract e o idioma português (`tesseract-ocr-por` no Ubuntu). Abra ht
 ```sh
 python -m unittest discover -v
 ```
+
+### Diagnóstico no Android
+Abra a interface pelo endereço HTTP(S) do servidor, não como arquivo HTML local. Verifique `/api/diagnostics` no mesmo endereço antes de enviar uma imagem. O OCR é executado no servidor, não no navegador do celular.
