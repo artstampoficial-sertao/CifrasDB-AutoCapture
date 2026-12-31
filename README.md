@@ -27,3 +27,6 @@ python -m unittest discover -v
 
 ### Diagnóstico no Android
 Abra a interface pelo endereço HTTP(S) do servidor, não como arquivo HTML local. Verifique `/api/diagnostics` no mesmo endereço antes de enviar uma imagem. O OCR é executado no servidor, não no navegador do celular.
+
+### Metadados e revisão
+O OCR reconhece cabeçalhos explícitos `Título:` e `Artista:` antes do corpo da cifra. Os valores informados manualmente têm prioridade. Confira o tom, os espaços dos acordes e o marcador `Composição:` antes de exportar. A captura por URL ainda não está disponível na API.
