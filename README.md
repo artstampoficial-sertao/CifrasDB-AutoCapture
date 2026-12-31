@@ -8,7 +8,7 @@ Captura individual autorizada, interface HTML, FastAPI, Playwright e OCR espacia
 Usar fixtures sintéticas para testes de OCR e alinhamento. A Tua Palavra — Larissa Pires é referência de metadados, não de conteúdo a copiar. Diagnosticar falhas de OCR Android e interpretar links compartilhados.
 
 ## Estado
-API e interface de envio de imagem implementadas; captura automática por URL e validação integral pendentes.
+API e interface de envio de imagem implementadas; captura individual por URL adicionada nesta rodada. Validação integrada em ambiente com Chromium/Tesseract ainda pendente.
 
 ## Executar localmente
 
@@ -29,7 +29,7 @@ python -m unittest discover -v
 Abra a interface pelo endereço HTTP(S) do servidor, não como arquivo HTML local. Verifique `/api/diagnostics` no mesmo endereço antes de enviar uma imagem. O OCR é executado no servidor, não no navegador do celular.
 
 ### Metadados e revisão
-O OCR reconhece cabeçalhos explícitos `Título:` e `Artista:` antes do corpo da cifra. Os valores informados manualmente têm prioridade. Confira o tom, os espaços dos acordes e o marcador `Composição:` antes de exportar. A captura por URL ainda não está disponível na API.
+O OCR reconhece cabeçalhos explícitos `Título:` e `Artista:` antes do corpo da cifra. Os valores informados manualmente têm prioridade. Confira o tom, os espaços dos acordes e o marcador `Composição:` antes de exportar. A captura por URL está disponível em `POST /api/capture`; revise manualmente o resultado antes de exportar.
 
 ## Captura individual por URL (v0.3)
 A interface agora oferece **Capturar página autorizada** e a API `POST /api/capture` com JSON `{"url":"https://...","title":"","artist":""}`. O servidor usa Playwright/Chromium para abrir uma página pública, captura a página renderizada e envia o PNG ao OCR local. Links compartilhados que redirecionam para uma página pública podem funcionar; o endereço final fica em `source_url`.
