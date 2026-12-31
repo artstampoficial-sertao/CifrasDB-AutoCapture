@@ -1,0 +1,57 @@
+"""Captura visual de uma única página pública, sem contornar autenticação ou bloqueios."""
+import asyncio
+import ipaddress
+import socket
+from urllib.parse import urlsplit
+
+MAX_BYTES = 15_000_000
+
+def validate_public_url(value: str) -> str:
+    p = urlsplit(value.strip())
+    if p.scheme not in ("http", "https") or not p.hostname or p.username or p.password:
+        raise ValueError("Informe uma URL HTTP(S) pública válida")
+    host = p.hostname.rstrip(".").lower()
+    if host in {"localhost", "localhost.localdomain"} or host.endswith(".localhost"):
+        raise ValueError("Endereços locais não são permitidos")
+    try:
+        addresses = {ipaddress.ip_address(item[4][0]) for item in socket.getaddrinfo(host, p.port or (443 if p.scheme == "https" else 80), type=socket.SOCK_STREAM)}
+    except OSError as exc:
+        raise ValueError("Não foi possível resolver o endereço público") from exc
+    if not addresses or any(not addr.is_global for addr in addresses):
+        raise ValueError("A URL resolve para endereço não público")
+    return value.strip()
+
+async def capture_page(url: str) -> tuple[bytes, str]:
+    """Retorna screenshot PNG e URL final. Playwright deve estar instalado."""
+    from playwright.async_api import async_playwright, Error as PlaywrightError
+    url = validate_public_url(url)
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(headless=True)
+        try:
+            context = await browser.new_context(
+                viewport={"width": 1440, "height": 1200},
+                device_scale_factor=1,
+                java_script_enabled=True,
+                accept_downloads=False,
+            )
+            async def guard(route):
+                try:
+                    validate_public_url(route.request.url)
+                    await route.continue_()
+                except ValueError:
+                    await route.abort("blockedbyclient")
+            await context.route("**/*", guard)
+            page = await context.new_page()
+            response = await page.goto(url, wait_until="domcontentloaded", timeout=20000)
+            if response is None or response.status >= 400:
+                raise ValueError("A página não respondeu com sucesso; verifique o link e a autorização")
+            await page.wait_for_timeout(1200)
+            final_url = validate_public_url(page.url)
+            png = await page.screenshot(full_page=True, type="png", timeout=15000)
+            if len(png) > MAX_BYTES:
+                raise ValueError("Captura excede 15 MB; reduza o conteúdo da página")
+            return png, final_url
+        except PlaywrightError as exc:
+            raise RuntimeError("Falha na captura Playwright; confirme que Chromium foi instalado") from exc
+        finally:
+            await browser.close()
