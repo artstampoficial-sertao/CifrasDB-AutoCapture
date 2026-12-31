@@ -1,5 +1,4 @@
 """Captura visual de uma única página pública, sem contornar autenticação ou bloqueios."""
-import asyncio
 import ipaddress
 import socket
 from urllib.parse import urlsplit
@@ -26,8 +25,9 @@ async def capture_page(url: str) -> tuple[bytes, str]:
     from playwright.async_api import async_playwright, Error as PlaywrightError
     url = validate_public_url(url)
     async with async_playwright() as p:
-        browser = await p.chromium.launch(headless=True)
+        browser = None
         try:
+            browser = await p.chromium.launch(headless=True)
             context = await browser.new_context(
                 viewport={"width": 1440, "height": 1200},
                 device_scale_factor=1,
@@ -54,4 +54,5 @@ async def capture_page(url: str) -> tuple[bytes, str]:
         except PlaywrightError as exc:
             raise RuntimeError("Falha na captura Playwright; confirme que Chromium foi instalado") from exc
         finally:
-            await browser.close()
+            if browser is not None:
+                await browser.close()
