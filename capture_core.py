@@ -41,6 +41,13 @@ def parse_lines(lines, title="", artist=""):
     composition = ""
     body = []
     for line in lines:
+        header = re.match(r"^\s*(T[ií]tulo|Artista)\s*:\s*(.+)$", line, re.I)
+        if header and not any(s.strip() for s in body):
+            if header.group(1).lower() == "artista":
+                artist = artist or header.group(2).strip()
+            else:
+                title = title or header.group(2).strip()
+            continue
         m = re.match(r"^\s*Tom\s*:\s*(.*)$", line, re.I)
         if m:
             key = m.group(1).strip()
