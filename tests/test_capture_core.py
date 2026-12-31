@@ -21,3 +21,18 @@ def test_spatial_alignment():
 def test_composition_boundary():
     result = parse_lines(["Tom: C", "C     G", "Texto novo", "Composição: Autor fictício", "Publicidade"], "A Tua Palavra", "Larissa Pires")
     assert result == dict(title="A Tua Palavra", artist="Larissa Pires", key="C", composition="Autor fictício", body="C     G\nTexto novo", reviewed=False)
+
+
+def test_explicit_headers():
+    result = parse_lines(["Título: A Tua Palavra", "Artista: Larissa Pires", "Tom: D", "D     A", "Texto sintético", "Composição: Autor fictício", "Rodapé"])
+    assert result["title"] == "A Tua Palavra"
+    assert result["artist"] == "Larissa Pires"
+    assert result["body"] == "D     A\nTexto sintético"
+    assert result["key"] == "D"
+    assert result["composition"] == "Autor fictício"
+    assert not result["reviewed"]
+
+def test_manual_metadata_priority():
+    result = parse_lines(["Título: OCR", "Artista: OCR", "C", "Texto sintético"], "Manual", "Artista manual")
+    assert (result["title"], result["artist"]) == ("Manual", "Artista manual")
+    assert result["body"] == "C\nTexto sintético"
