@@ -12,7 +12,7 @@ from ocr_local import diagnostics, recognize
 from url_capture import capture_page
 
 
-ROOT = Path(__file__).parent / "fixtures"
+ROOT = Path(__file__).parent / "tests" / "fixtures"
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
