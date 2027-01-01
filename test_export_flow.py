@@ -40,7 +40,7 @@ class ReviewExportBrowserTests(unittest.IsolatedAsyncioTestCase):
                 context = await browser.new_context(accept_downloads=True)
                 page = await context.new_page()
                 await page.goto(self.url, wait_until="domcontentloaded")
-                await page.locator("#title").fill("A Tua Palavra")
+                # A prior normalized link must not leak into an image-based export.\n                await page.locator("#link").fill("https://example.org/share/old-item")\n                await page.locator("#normalize").click()\n                await page.locator("#file").set_input_files({\n                    "name": "synthetic-placeholder.png",\n                    "mimeType": "image/png",\n                    "buffer": b"synthetic-only",\n                })\n                await page.locator("#title").fill("A Tua Palavra")
                 await page.locator("#artist").fill("Larissa Pires")
                 await page.locator("#key").fill("D")
                 await page.locator("#composition").fill("Autoria fictícia")
