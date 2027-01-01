@@ -54,7 +54,7 @@ class ReviewExportBrowserTests(unittest.IsolatedAsyncioTestCase):
                 await page.locator("#normalize").click()
                 self.assertEqual(
                     await page.locator("#link").input_value(),
-                    "https://example.org/share/old-item",
+                    "Confira https://example.org/share/old-item",
                 )
                 self.assertIn("Link normalizado", await page.locator("#status").inner_text())
 
