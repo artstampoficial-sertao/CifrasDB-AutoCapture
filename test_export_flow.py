@@ -41,9 +41,24 @@ class ReviewExportBrowserTests(unittest.IsolatedAsyncioTestCase):
                 page = await context.new_page()
                 await page.goto(self.url, wait_until="domcontentloaded")
 
-                # A prior normalized link must not leak into an image-based export.
-                await page.locator("#link").fill("https://example.org/share/old-item")
+                # Exercise the successful normalization path without contacting an external site.
+                async def mock_normalize(route):
+                    await route.fulfill(
+                        status=200,
+                        content_type="application/json",
+                        body=json.dumps({"url": "https://example.org/share/old-item"}),
+                    )
+
+                await page.route("**/api/normalize", mock_normalize)
+                await page.locator("#link").fill("Confira https://example.org/share/old-item")
                 await page.locator("#normalize").click()
+                self.assertEqual(
+                    await page.locator("#link").input_value(),
+                    "https://example.org/share/old-item",
+                )
+                self.assertIn("Link normalizado", await page.locator("#status").inner_text())
+
+                # Selecting a new image must clear that previously normalized source.
                 await page.locator("#file").set_input_files({
                     "name": "synthetic-placeholder.png",
                     "mimeType": "image/png",
