@@ -1,5 +1,6 @@
 """Testes de contrato HTTP da API local; sem acesso à internet."""
 import unittest
+from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
@@ -57,7 +58,7 @@ class ApiContractTests(unittest.TestCase):
 
 
     @patch("url_capture.validate_public_url", return_value="https://example.org/fixture")
-    @patch("url_capture.capture_page", new_callable=__import__("unittest").mock.AsyncMock,
+    @patch("url_capture.capture_page", new_callable=AsyncMock,
            return_value=(b"synthetic-png", "https://example.org/fixture"))
     @patch("app.recognize", return_value={
         "title": "A Tua Palavra", "artist": "Larissa Pires", "key": "D",
