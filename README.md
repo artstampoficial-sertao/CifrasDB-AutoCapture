@@ -41,3 +41,6 @@ A interface oferece **Capturar página autorizada** e a API `POST /api/capture` 
 A captura não autentica, não resolve CAPTCHA, não remove paywall e não tenta contornar bloqueios. Endereços locais/privados, credenciais embutidas e esquemas diferentes de HTTP(S) são rejeitados. Use somente páginas e imagens para as quais você tenha autorização.
 
 **Segurança de implantação:** a validação DNS e o bloqueio de requisições do navegador reduzem riscos, mas não substituem isolamento de rede/egress no sistema operacional ou contêiner. Não exponha este endpoint a URLs arbitrárias na internet sem essa camada adicional.
+
+### Teste real de captura Chromium → OCR
+O teste `test_playwright_capture.py` inicia um servidor HTTP local com `tests/fixtures/capture.html`, abre a fixture no Chromium real, valida o PNG e encaminha a captura ao Tesseract local. A validação de URL é substituída somente dentro desse teste para permitir o loopback da fixture; o código de produção continua rejeitando endereços privados. A fixture usa apenas metadados e texto sintéticos. O teste pode ser ignorado se Chromium ou Tesseract/idioma `por` não estiverem disponíveis no ambiente.
