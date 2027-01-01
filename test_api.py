@@ -43,5 +43,18 @@ class ApiContractTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
 
 
+    def test_capture_rejects_localhost_before_launching_browser(self):
+        response = self.client.post(
+            "/api/capture",
+            json={"url": "http://127.0.0.1:8000/"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("não público", response.json()["detail"])
+
+    def test_capture_rejects_missing_url(self):
+        response = self.client.post("/api/capture", json={})
+        self.assertEqual(response.status_code, 400)
+
+
 if __name__ == "__main__":
     unittest.main()
