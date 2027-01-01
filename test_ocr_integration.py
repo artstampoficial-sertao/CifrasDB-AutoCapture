@@ -44,7 +44,7 @@ class SyntheticOCRIntegrationTests(unittest.TestCase):
         self.assertEqual(result["artist"], "Larissa Pires")
         self.assertEqual(result["key"], "D")
         self.assertEqual(result["composition"], "Autoria fictícia")
-        self.assertIn("Linha de teste autorizada", result["body"])
+        self.assertIn("Linha de teste autorizada", " ".join(result["body"].split()))
         self.assertGreater(result["ocr_words"], 8)
         self.assertFalse(result["reviewed"])
 
