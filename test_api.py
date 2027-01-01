@@ -86,7 +86,7 @@ class ApiContractTests(unittest.TestCase):
         )
 
     @patch("url_capture.validate_public_url", return_value="https://example.org/fixture")
-    @patch("url_capture.capture_page", new_callable=__import__("unittest").mock.AsyncMock,
+    @patch("url_capture.capture_page", new_callable=AsyncMock,
            side_effect=RuntimeError("Chromium indisponível"))
     def test_capture_reports_browser_failure_without_fake_result(
         self, mock_capture, _validate
