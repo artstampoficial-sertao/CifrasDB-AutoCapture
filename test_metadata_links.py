@@ -21,6 +21,19 @@ class MetadataAndSharedLinkTests(unittest.TestCase):
         self.assertIn("D", result["body"])
         self.assertFalse(result["reviewed"])
 
+    def test_ocr_metadata_collapses_duplicate_spaces_only_in_headers(self):
+        result = parse_lines([
+            "Título: A Tua  Palavra",
+            "Artista: Larissa  Pires",
+            "Tom:  D",
+            "D       A",
+            "Linha     com   alinhamento",
+        ])
+        self.assertEqual(result["title"], "A Tua Palavra")
+        self.assertEqual(result["artist"], "Larissa Pires")
+        self.assertEqual(result["key"], "D")
+        self.assertEqual(result["body"], "D       A\nLinha     com   alinhamento")
+
     def test_manual_metadata_has_priority_over_ocr_headers(self):
         result = parse_lines(
             ["Título: Texto OCR", "Artista: Pessoa OCR", "Tom: G"],
@@ -58,9 +71,7 @@ class MetadataAndSharedLinkTests(unittest.TestCase):
         lines = spatial_lines(boxes)
         self.assertEqual(len(lines), 2)
         self.assertEqual(lines[0], "D       A")
-        # Três espaços são intencionais: preservam a coluna do segundo bloco.
         self.assertEqual(lines[1], "Linha   teste")
-        self.assertLess(lines[0].index("D"), lines[0].index("A"))
 
 
 if __name__ == "__main__":
