@@ -1,0 +1,65 @@
+"""Casos sintéticos adicionais para metadados e links compartilhados."""
+import unittest
+
+from capture_core import parse_lines, shared_url, spatial_lines
+
+
+class MetadataAndSharedLinkTests(unittest.TestCase):
+    def test_explicit_headers_are_used_when_manual_values_are_empty(self):
+        result = parse_lines([
+            "Título: A Tua Palavra",
+            "Artista: Larissa Pires",
+            "Tom: D",
+            "D             A",
+            "Texto fictício para teste",
+            "Composição: Autoria de teste",
+        ])
+        self.assertEqual(result["title"], "A Tua Palavra")
+        self.assertEqual(result["artist"], "Larissa Pires")
+        self.assertEqual(result["key"], "D")
+        self.assertEqual(result["composition"], "Autoria de teste")
+        self.assertIn("D", result["body"])
+        self.assertFalse(result["reviewed"])
+
+    def test_manual_metadata_has_priority_over_ocr_headers(self):
+        result = parse_lines(
+            ["Título: Texto OCR", "Artista: Pessoa OCR", "Tom: G"],
+            title="Título revisado", artist="Artista revisado",
+        )
+        self.assertEqual(result["title"], "Título revisado")
+        self.assertEqual(result["artist"], "Artista revisado")
+
+    def test_composition_marker_is_not_included_in_body(self):
+        result = parse_lines(["Linha sintética", "Composição: Nome fictício", "Rodapé"])
+        self.assertEqual(result["body"], "Linha sintética")
+        self.assertEqual(result["composition"], "Nome fictício")
+
+    def test_shared_link_keeps_query_and_fragment(self):
+        url = "https://example.org/share/abc?view=full#lyrics"
+        self.assertEqual(shared_url("Confira " + url), url)
+
+    def test_shared_link_trims_sentence_punctuation(self):
+        self.assertEqual(
+            shared_url("https://example.org/share/abc)."),
+            "https://example.org/share/abc",
+        )
+
+    def test_rejects_non_url_shared_text(self):
+        with self.assertRaises(ValueError):
+            shared_url("Somente texto, sem endereço")
+
+    def test_spatial_lines_keep_chord_above_lyric(self):
+        boxes = [
+            {"x": 0, "y": 0, "w": 10, "h": 12, "text": "D"},
+            {"x": 80, "y": 0, "w": 10, "h": 12, "text": "A"},
+            {"x": 0, "y": 22, "w": 50, "h": 12, "text": "Linha"},
+            {"x": 80, "y": 22, "w": 40, "h": 12, "text": "teste"},
+        ]
+        lines = spatial_lines(boxes)
+        self.assertEqual(len(lines), 2)
+        self.assertLess(lines[0].index("D"), lines[0].index("A"))
+        self.assertEqual(lines[1].strip(), "Linha teste")
+
+
+if __name__ == "__main__":
+    unittest.main()
