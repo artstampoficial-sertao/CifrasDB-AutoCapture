@@ -56,5 +56,47 @@ class ApiContractTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
 
 
+    @patch("url_capture.validate_public_url", return_value="https://example.org/fixture")
+    @patch("url_capture.capture_page", new_callable=__import__("unittest").mock.AsyncMock,
+           return_value=(b"synthetic-png", "https://example.org/fixture"))
+    @patch("app.recognize", return_value={
+        "title": "A Tua Palavra", "artist": "Larissa Pires", "key": "D",
+        "composition": "Autoria sintética", "body": "D     A\\nTexto sintético",
+        "reviewed": False, "ocr_words": 12,
+    })
+    def test_capture_runs_single_page_through_ocr_and_returns_source(
+        self, mock_ocr, mock_capture, _validate
+    ):
+        response = self.client.post("/api/capture", json={
+            "url": "https://example.org/fixture",
+            "title": "A Tua Palavra",
+            "artist": "Larissa Pires",
+        })
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["title"], "A Tua Palavra")
+        self.assertEqual(payload["artist"], "Larissa Pires")
+        self.assertEqual(payload["key"], "D")
+        self.assertEqual(payload["source_url"], "https://example.org/fixture")
+        self.assertFalse(payload["reviewed"])
+        mock_capture.assert_awaited_once()
+        mock_ocr.assert_called_once_with(
+            b"synthetic-png", "A Tua Palavra", "Larissa Pires"
+        )
+
+    @patch("url_capture.validate_public_url", return_value="https://example.org/fixture")
+    @patch("url_capture.capture_page", new_callable=__import__("unittest").mock.AsyncMock,
+           side_effect=RuntimeError("Chromium indisponível"))
+    def test_capture_reports_browser_failure_without_fake_result(
+        self, mock_capture, _validate
+    ):
+        response = self.client.post(
+            "/api/capture", json={"url": "https://example.org/fixture"}
+        )
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("Chromium indisponível", response.json()["detail"])
+        mock_capture.assert_awaited_once()
+
+
 if __name__ == "__main__":
     unittest.main()
