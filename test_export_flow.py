@@ -1,35 +1,46 @@
-"""Browser-level export test using the real review form and synthetic values only."""
+"""End-to-end browser export test against the real FastAPI app; synthetic data only."""
 import json
+import socket
 import tempfile
 import threading
+import time
 import unittest
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import uvicorn
+
 ROOT = Path(__file__).resolve().parent
-
-
-class QuietHandler(SimpleHTTPRequestHandler):
-    def log_message(self, *_args):
-        pass
 
 
 class ReviewExportBrowserTests(unittest.IsolatedAsyncioTestCase):
     @classmethod
     def setUpClass(cls):
-        cls.server = ThreadingHTTPServer(
-            ("127.0.0.1", 0),
-            lambda *args, **kwargs: QuietHandler(*args, directory=str(ROOT), **kwargs),
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            cls.port = sock.getsockname()[1]
+        config = uvicorn.Config(
+            "app:app", host="127.0.0.1", port=cls.port,
+            log_level="error", lifespan="off",
         )
-        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.server = uvicorn.Server(config)
+        cls.thread = threading.Thread(target=cls.server.run, daemon=True)
         cls.thread.start()
-        cls.url = f"http://127.0.0.1:{cls.server.server_port}/index.html"
+        deadline = time.time() + 10
+        while time.time() < deadline:
+            if cls.server.started:
+                break
+            if not cls.thread.is_alive():
+                raise RuntimeError("FastAPI encerrou antes de iniciar")
+            time.sleep(0.05)
+        if not cls.server.started:
+            cls.server.should_exit = True
+            raise RuntimeError("FastAPI não iniciou no prazo de 10 segundos")
+        cls.url = f"http://127.0.0.1:{cls.port}/"
 
     @classmethod
     def tearDownClass(cls):
-        cls.server.shutdown()
-        cls.server.server_close()
-        cls.thread.join(timeout=2)
+        cls.server.should_exit = True
+        cls.thread.join(timeout=5)
 
     async def test_reviewed_form_exports_valid_json_and_preserves_chord_spacing(self):
         from playwright.async_api import async_playwright
@@ -39,32 +50,36 @@ class ReviewExportBrowserTests(unittest.IsolatedAsyncioTestCase):
             try:
                 context = await browser.new_context(accept_downloads=True)
                 page = await context.new_page()
+                page_errors = []
+                page.on("pageerror", lambda error: page_errors.append(str(error)))
                 await page.goto(self.url, wait_until="domcontentloaded")
 
-                # Exercise the successful normalization path without contacting an external site.
-                async def mock_normalize(route):
-                    await route.fulfill(
-                        status=200,
-                        content_type="application/json",
-                        body=json.dumps({"url": "https://example.org/share/old-item"}),
+                # Exercise the real FastAPI normalization endpoint; no external site is contacted.
+                async with page.expect_response(
+                    lambda response: response.url.endswith("/api/normalize")
+                ) as pending_response:
+                    await page.locator("#link").fill(
+                        "Confira https://example.org/share/old-item"
                     )
-
-                await page.route("**/api/normalize", mock_normalize)
-                await page.locator("#link").fill("Confira https://example.org/share/old-item")
-                await page.locator("#normalize").click()
+                    await page.locator("#normalize").click()
+                response = await pending_response.value
+                self.assertEqual(response.status, 200)
+                normalized = await response.json()
+                self.assertEqual(
+                    normalized["url"], "https://example.org/share/old-item"
+                )
                 self.assertEqual(
                     await page.locator("#link").input_value(),
-                    "Confira https://example.org/share/old-item",
+                    "https://example.org/share/old-item",
                 )
                 self.assertIn("Link normalizado", await page.locator("#status").inner_text())
 
-                # Selecting a new image must clear that previously normalized source.
+                # Selecting a new image clears the source URL held by the page.
                 await page.locator("#file").set_input_files({
                     "name": "synthetic-placeholder.png",
                     "mimeType": "image/png",
                     "buffer": b"synthetic-only",
                 })
-
                 await page.locator("#title").fill("A Tua Palavra")
                 await page.locator("#artist").fill("Larissa Pires")
                 await page.locator("#key").fill("D")
@@ -90,6 +105,7 @@ class ReviewExportBrowserTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(payload["body"], body)
                 self.assertTrue(payload["reviewed"])
                 self.assertEqual(payload["source_url"], "")
+                self.assertEqual(page_errors, [])
                 await context.close()
             finally:
                 await browser.close()
