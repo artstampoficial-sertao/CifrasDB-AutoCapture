@@ -13,7 +13,7 @@ action('diag',async()=>{
  const lines=['Página aberta em: '+location.origin,'Conexão do navegador: '+(navigator.onLine?'online':'offline'),'API FastAPI: acessível','OCR no servidor: '+(d.ready?'disponível':'indisponível'),'Idiomas Tesseract: '+((d.languages||[]).join(', ')||'não informado')];
  if(local) lines.push('ATENÇÃO: no Android, localhost aponta para o próprio celular. Use o IP ou nome do computador servidor na mesma rede.');
  if(!d.ready) lines.push('Diagnóstico do servidor: '+(d.reason||'verifique Tesseract e idioma por'));
- el('status').textContent=lines.join('\\n');
+ el('status').textContent=lines.join('\n');
 });
 action('normalize',async()=>{const d=await request('/api/normalize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:el('link').value})});source=d.url;el('link').value=source;el('status').textContent='Link normalizado. Selecione “Capturar página autorizada” para iniciar a captura individual.'});
 action('capture',async()=>{if(!el('link').value.trim())throw Error('Informe uma URL pública autorizada');const d=await request('/api/capture',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:el('link').value,title:el('title').value,artist:el('artist').value})});fields.forEach(k=>el(k).value=d[k]||'');source=d.source_url||el('link').value;el('reviewed').checked=false;el('status').textContent='Captura concluída. Revise título, artista, tom e alinhamento antes de exportar.'});
