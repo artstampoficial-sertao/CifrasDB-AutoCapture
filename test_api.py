@@ -20,6 +20,7 @@ class ApiContractTests(unittest.TestCase):
         self.assertIn("no Android, localhost aponta para o próprio celular", response.text)
         self.assertIn("API FastAPI: acessível", response.text)
         self.assertIn("Idiomas Tesseract:", response.text)
+        self.assertIn("lines.join('\\n')", response.text)
 
     def test_diagnostics_reports_server_ocr_state(self):
         response = self.client.get("/api/diagnostics")
