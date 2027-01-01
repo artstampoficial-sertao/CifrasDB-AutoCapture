@@ -12,11 +12,14 @@ class ApiContractTests(unittest.TestCase):
     def setUpClass(cls):
         cls.client = TestClient(app)
 
-    def test_home_serves_html_interface(self):
+    def test_home_serves_html_interface_and_android_help(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
         self.assertIn("CifrasDB AutoCapture", response.text)
         self.assertIn("Capturar página autorizada", response.text)
+        self.assertIn("no Android, localhost aponta para o próprio celular", response.text)
+        self.assertIn("API FastAPI: acessível", response.text)
+        self.assertIn("Idiomas Tesseract:", response.text)
 
     def test_diagnostics_reports_server_ocr_state(self):
         response = self.client.get("/api/diagnostics")
@@ -43,7 +46,6 @@ class ApiContractTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 400)
 
-
     def test_capture_rejects_localhost_before_launching_browser(self):
         response = self.client.post(
             "/api/capture",
@@ -55,7 +57,6 @@ class ApiContractTests(unittest.TestCase):
     def test_capture_rejects_missing_url(self):
         response = self.client.post("/api/capture", json={})
         self.assertEqual(response.status_code, 400)
-
 
     @patch("url_capture.validate_public_url", return_value="https://example.org/fixture")
     @patch("url_capture.capture_page", new_callable=AsyncMock,
