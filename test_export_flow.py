@@ -32,10 +32,11 @@ class ReviewExportBrowserTests(unittest.IsolatedAsyncioTestCase):
         cls.thread.join(timeout=2)
 
     async def test_reviewed_form_exports_valid_json_and_preserves_chord_spacing(self):
-        try:
-            from playwright.async_api import async_playwright
-            async with async_playwright() as playwright:
-                browser = await playwright.chromium.launch(headless=True)
+        from playwright.async_api import async_playwright
+
+        async with async_playwright() as playwright:
+            browser = await playwright.chromium.launch(headless=True)
+            try:
                 context = await browser.new_context(accept_downloads=True)
                 page = await context.new_page()
                 await page.goto(self.url, wait_until="domcontentloaded")
@@ -43,7 +44,7 @@ class ReviewExportBrowserTests(unittest.IsolatedAsyncioTestCase):
                 await page.locator("#artist").fill("Larissa Pires")
                 await page.locator("#key").fill("D")
                 await page.locator("#composition").fill("Autoria fictícia")
-                body = "D                 A\\nTexto sintético autorizado.\\nG                 D"
+                body = "D                 A\nTexto sintético autorizado.\nG                 D"
                 await page.locator("#body").fill(body)
                 await page.locator("#reviewed").check()
 
@@ -65,11 +66,8 @@ class ReviewExportBrowserTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(payload["reviewed"])
                 self.assertEqual(payload["source_url"], "")
                 await context.close()
+            finally:
                 await browser.close()
-        except Exception as exc:
-            if "playwright" in str(exc).lower() or "executable" in str(exc).lower() or "chromium" in str(exc).lower():
-                self.skipTest(f"Chromium indisponível neste ambiente: {exc}")
-            raise
 
 
 if __name__ == "__main__":
