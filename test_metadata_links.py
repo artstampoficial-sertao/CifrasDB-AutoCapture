@@ -48,7 +48,7 @@ class MetadataAndSharedLinkTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             shared_url("Somente texto, sem endereço")
 
-    def test_spatial_lines_keep_chord_above_lyric(self):
+    def test_spatial_lines_preserve_chord_and_lyric_columns(self):
         boxes = [
             {"x": 0, "y": 0, "w": 10, "h": 12, "text": "D"},
             {"x": 80, "y": 0, "w": 10, "h": 12, "text": "A"},
@@ -57,8 +57,10 @@ class MetadataAndSharedLinkTests(unittest.TestCase):
         ]
         lines = spatial_lines(boxes)
         self.assertEqual(len(lines), 2)
+        self.assertEqual(lines[0], "D       A")
+        # Três espaços são intencionais: preservam a coluna do segundo bloco.
+        self.assertEqual(lines[1], "Linha   teste")
         self.assertLess(lines[0].index("D"), lines[0].index("A"))
-        self.assertEqual(lines[1].strip(), "Linha teste")
 
 
 if __name__ == "__main__":
