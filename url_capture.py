@@ -41,6 +41,7 @@ async def capture_page(url: str) -> tuple[bytes, str]:
                 device_scale_factor=1,
                 java_script_enabled=True,
                 accept_downloads=False,
+                service_workers="block",
             )
             async def guard(route):
                 try:
