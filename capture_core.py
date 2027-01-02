@@ -5,12 +5,23 @@ from urllib.parse import urlsplit
 
 
 def shared_url(text):
-    urls = re.findall(r'https?://[^\s<>"]+', text)
+    """Extrai exatamente um link HTTP(S), removendo pontuação da frase."""
+    urls = re.findall(r"https?://[^\\s<>\\\"']+", text, flags=re.I)
     if len(urls) != 1:
         raise ValueError("Compartilhe exatamente uma URL HTTP(S)")
-    url = urls[0].rstrip(".,;)")
-    p = urlsplit(url)
-    if not p.hostname or p.username or p.password:
+    url = urls[0].rstrip(".,;:!?")
+    # Remove somente delimitadores de fechamento sem par correspondente.
+    for closing, opening in ((")", "("), ("]", "["), ("}", "{")):
+        while url.endswith(closing) and url.count(closing) > url.count(opening):
+            url = url[:-1]
+    try:
+        parsed = urlsplit(url)
+        # Accessing .port also validates malformed port numbers.
+        _ = parsed.port
+    except ValueError as exc:
+        raise ValueError("URL inválida") from exc
+    if (parsed.scheme.lower() not in ("http", "https") or not parsed.hostname
+            or parsed.username is not None or parsed.password is not None):
         raise ValueError("URL inválida")
     return url
 
@@ -41,7 +52,7 @@ def spatial_lines(words):
 
 def _clean_metadata(value):
     """Normaliza espaços em campos de metadados, sem tocar no alinhamento da cifra."""
-    return re.sub(r"\s+", " ", value).strip()
+    return re.sub(r"\\s+", " ", value).strip()
 
 
 def parse_lines(lines, title="", artist=""):
@@ -49,7 +60,7 @@ def parse_lines(lines, title="", artist=""):
     composition = ""
     body = []
     for line in lines:
-        header = re.match(r"^\s*(T[ií]tulo|Artista)\s*:\s*(.+)$", line, re.I)
+        header = re.match(r"^\\s*(T[ií]tulo|Artista)\\s*:\\s*(.+)$", line, re.I)
         if header and not any(s.strip() for s in body):
             value = _clean_metadata(header.group(2))
             if header.group(1).lower() == "artista":
@@ -57,14 +68,14 @@ def parse_lines(lines, title="", artist=""):
             else:
                 title = title or value
             continue
-        m = re.match(r"^\s*Tom\s*:\s*(.*)$", line, re.I)
+        m = re.match(r"^\\s*Tom\\s*:\\s*(.*)$", line, re.I)
         if m:
             key = _clean_metadata(m.group(1))
             continue
-        m = re.match(r"^\s*Composi[cç][aã]o\s*:\s*(.*)$", line, re.I)
+        m = re.match(r"^\\s*Composi[cç][aã]o\\s*:\\s*(.*)$", line, re.I)
         if m:
             composition = _clean_metadata(m.group(1))
             break
         body.append(line)
     return dict(title=title, artist=artist, key=key, composition=composition,
-                body="\n".join(body), reviewed=False)
+                body="\\n".join(body), reviewed=False)
