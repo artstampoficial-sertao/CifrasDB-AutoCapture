@@ -40,6 +40,20 @@ class ChromiumCaptureIntegrationTests(unittest.IsolatedAsyncioTestCase):
         cls.server.server_close()
         cls.thread.join(timeout=2)
 
+    async def test_rejects_page_over_pixel_limit_before_screenshot(self):
+        try:
+            from playwright.async_api import async_playwright
+            async with async_playwright() as playwright:
+                browser = await playwright.chromium.launch(headless=True)
+                await browser.close()
+        except Exception as exc:
+            self.skipTest(f"Chromium indisponível neste ambiente: {exc}")
+
+        oversized_url = self.url.replace("capture.html", "oversized.html")
+        with patch("url_capture.validate_public_url", side_effect=lambda value: value):
+            with self.assertRaisesRegex(ValueError, "25 megapixels"):
+                await capture_page(oversized_url)
+
     async def test_real_chromium_screenshot_flows_into_local_ocr(self):
         try:
             from playwright.async_api import async_playwright
