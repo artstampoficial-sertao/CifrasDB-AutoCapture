@@ -4,6 +4,7 @@ import socket
 from urllib.parse import urlsplit
 
 MAX_BYTES = 15_000_000
+MAX_PIXELS = 25_000_000
 
 def validate_public_url(value: str) -> str:
     try:
@@ -54,6 +55,12 @@ async def capture_page(url: str) -> tuple[bytes, str]:
                 raise ValueError("A página não respondeu com sucesso; verifique o link e a autorização")
             await page.wait_for_timeout(1200)
             final_url = validate_public_url(page.url)
+            dimensions = await page.evaluate("""() => ({
+                width: Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth || 0),
+                height: Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight || 0)
+            })""")
+            if dimensions["width"] * dimensions["height"] > MAX_PIXELS:
+                raise ValueError("Página excede 25 megapixels; reduza o conteúdo antes da captura")
             png = await page.screenshot(full_page=True, type="png", timeout=15000)
             if len(png) > MAX_BYTES:
                 raise ValueError("Captura excede 15 MB; reduza o conteúdo da página")
