@@ -22,6 +22,7 @@ class ApiContractTests(unittest.TestCase):
         self.assertIn("Idiomas Tesseract:", response.text)
         self.assertIn("Android detectado", response.text)
         self.assertIn("Contexto seguro:", response.text)
+        self.assertIn("idioma português (por) no servidor", response.text)
         self.assertIn("Motor OCR:", response.text)
         self.assertIn("lines.join('\\n')", response.text)
 
