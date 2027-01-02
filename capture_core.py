@@ -43,8 +43,11 @@ def spatial_lines(words):
     rows = []
     for w in sorted(words, key=lambda w: w["y"] + w["h"] / 2):
         cy = w["y"] + w["h"] / 2
-        if not rows or abs(cy - rows[-1][0]) > tolerance:
-            rows.append((cy, []))
+        # Compare with the row's median center, not the previous token.
+        # This prevents gradual vertical drift from chaining adjacent lines.
+        if not rows or abs(cy - median(rows[-1][0])) > tolerance:
+            rows.append(([], []))
+        rows[-1][0].append(cy)
         rows[-1][1].append(w)
     result = []
     for _, row in rows:
