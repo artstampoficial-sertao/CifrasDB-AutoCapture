@@ -70,6 +70,11 @@ class ReviewExportBrowserTests(unittest.IsolatedAsyncioTestCase):
                 await page.locator("#capture").click()
                 self.assertEqual(len(requests), 1)
                 self.assertEqual(requests[0]["url"], "https://example.org/authorized-fixture")
+                # The click handler awaits fetch asynchronously; wait for the UI update
+                # rather than assuming the browser click waits for the promise chain.
+                await page.wait_for_function(
+                    "() => document.querySelector('#title').value === 'A Tua Palavra'"
+                )
                 self.assertEqual(await page.locator("#title").input_value(), "A Tua Palavra")
                 self.assertFalse(await page.locator("#reviewed").is_checked())
             finally:
