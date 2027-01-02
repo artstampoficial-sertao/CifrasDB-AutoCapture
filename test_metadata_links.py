@@ -32,7 +32,7 @@ class MetadataAndSharedLinkTests(unittest.TestCase):
         self.assertEqual(result["title"], "A Tua Palavra")
         self.assertEqual(result["artist"], "Larissa Pires")
         self.assertEqual(result["key"], "D")
-        self.assertEqual(result["body"], "D       A\nLinha     com   alinhamento")
+        self.assertEqual(result["body"], "D       A\\nLinha     com   alinhamento")
 
     def test_manual_metadata_has_priority_over_ocr_headers(self):
         result = parse_lines(
@@ -56,6 +56,23 @@ class MetadataAndSharedLinkTests(unittest.TestCase):
             shared_url("https://example.org/share/abc)."),
             "https://example.org/share/abc",
         )
+
+    def test_shared_link_preserves_balanced_parentheses(self):
+        url = "https://example.org/song(part-1)"
+        self.assertEqual(shared_url("Ouça: " + url + "."), url)
+
+    def test_shared_link_trims_unmatched_closing_delimiters(self):
+        self.assertEqual(
+            shared_url("Link: https://example.org/a(b)]},"),
+            "https://example.org/a(b)",
+        )
+
+    def test_shared_link_rejects_malformed_port_and_credentials(self):
+        for value in ("https://example.org:bad/song",
+                      "https://user:pass@example.org/song"):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    shared_url(value)
 
     def test_rejects_non_url_shared_text(self):
         with self.assertRaises(ValueError):
