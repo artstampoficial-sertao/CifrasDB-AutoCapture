@@ -68,13 +68,13 @@ class ApiContractTests(unittest.TestCase):
     def test_capture_rejects_localhost_before_launching_browser(self):
         response = self.client.post(
             "/api/capture",
-            json={"url": "http://127.0.0.1:8000/"},
+            json={"url": "http://127.0.0.1:8000/", "authorized": True},
         )
         self.assertEqual(response.status_code, 400)
         self.assertIn("não público", response.json()["detail"])
 
     def test_capture_rejects_missing_url(self):
-        response = self.client.post("/api/capture", json={})
+        response = self.client.post("/api/capture", json={"authorized": True})
         self.assertEqual(response.status_code, 400)
 
     def test_capture_requires_server_side_authorization(self):
@@ -120,7 +120,7 @@ class ApiContractTests(unittest.TestCase):
         self, mock_capture, _validate
     ):
         response = self.client.post(
-            "/api/capture", json={"url": "https://example.org/fixture"}
+            "/api/capture", json={"url": "https://example.org/fixture", "authorized": True}
         )
         self.assertEqual(response.status_code, 503)
         self.assertIn("Chromium indisponível", response.json()["detail"])
