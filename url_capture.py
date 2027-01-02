@@ -6,14 +6,18 @@ from urllib.parse import urlsplit
 MAX_BYTES = 15_000_000
 
 def validate_public_url(value: str) -> str:
-    p = urlsplit(value.strip())
+    try:
+        p = urlsplit(value.strip())
+        port = p.port  # Também valida portas malformadas ou fora do intervalo.
+    except ValueError as exc:
+        raise ValueError("Informe uma URL HTTP(S) pública válida") from exc
     if p.scheme not in ("http", "https") or not p.hostname or p.username or p.password:
         raise ValueError("Informe uma URL HTTP(S) pública válida")
     host = p.hostname.rstrip(".").lower()
     if host in {"localhost", "localhost.localdomain"} or host.endswith(".localhost"):
         raise ValueError("Endereços locais não são permitidos")
     try:
-        addresses = {ipaddress.ip_address(item[4][0]) for item in socket.getaddrinfo(host, p.port or (443 if p.scheme == "https" else 80), type=socket.SOCK_STREAM)}
+        addresses = {ipaddress.ip_address(item[4][0]) for item in socket.getaddrinfo(host, port or (443 if p.scheme == "https" else 80), type=socket.SOCK_STREAM)}
     except OSError as exc:
         raise ValueError("Não foi possível resolver o endereço público") from exc
     if not addresses or any(not addr.is_global for addr in addresses):
@@ -22,7 +26,10 @@ def validate_public_url(value: str) -> str:
 
 async def capture_page(url: str) -> tuple[bytes, str]:
     """Retorna screenshot PNG e URL final. Playwright deve estar instalado."""
-    from playwright.async_api import async_playwright, Error as PlaywrightError
+    try:
+        from playwright.async_api import async_playwright, Error as PlaywrightError
+    except ImportError as exc:
+        raise RuntimeError("Playwright não está instalado no servidor; instale as dependências do projeto") from exc
     url = validate_public_url(url)
     async with async_playwright() as p:
         browser = None
