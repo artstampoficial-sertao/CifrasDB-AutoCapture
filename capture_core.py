@@ -10,10 +10,17 @@ def shared_url(text):
     if len(urls) != 1:
         raise ValueError("Compartilhe exatamente uma URL HTTP(S)")
     url = urls[0].rstrip(".,;:!?")
-    # Remove somente delimitadores de fechamento sem par correspondente.
-    for closing, opening in ((")", "("), ("]", "["), ("}", "{")):
-        while url.endswith(closing) and url.count(closing) > url.count(opening):
+    # Retira fechamentos excedentes da direita sem destruir pares internos.
+    # Repete até estabilizar, pois a remoção de um delimitador pode expor outro.
+    pairs = {")": "(", "]": "[", "}": "{"}
+    changed = True
+    while changed and url:
+        changed = False
+        closing = url[-1]
+        opening = pairs.get(closing)
+        if opening and url.count(closing) > url.count(opening):
             url = url[:-1]
+            changed = True
     try:
         parsed = urlsplit(url)
         _ = parsed.port
