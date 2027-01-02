@@ -32,7 +32,7 @@ class MetadataAndSharedLinkTests(unittest.TestCase):
         self.assertEqual(result["title"], "A Tua Palavra")
         self.assertEqual(result["artist"], "Larissa Pires")
         self.assertEqual(result["key"], "D")
-        self.assertEqual(result["body"], "D       A\\nLinha     com   alinhamento")
+        self.assertEqual(result["body"], "D       A\nLinha     com   alinhamento")
 
     def test_manual_metadata_has_priority_over_ocr_headers(self):
         result = parse_lines(
