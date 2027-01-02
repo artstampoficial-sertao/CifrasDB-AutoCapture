@@ -78,6 +78,18 @@ class MetadataAndSharedLinkTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             shared_url("Somente texto, sem endereço")
 
+
+    def test_spatial_rows_do_not_chain_across_vertical_drift(self):
+        boxes = [
+            {"x": 0, "y": 0, "w": 10, "h": 12, "text": "C"},
+            {"x": 60, "y": 4, "w": 10, "h": 12, "text": "G"},
+            {"x": 0, "y": 8, "w": 40, "h": 12, "text": "Verso"},
+        ]
+        lines = spatial_lines(boxes)
+        self.assertEqual(len(lines), 2)
+        self.assertEqual(lines[0], "C     G")
+        self.assertEqual(lines[1], "Verso")
+
     def test_spatial_lines_preserve_chord_and_lyric_columns(self):
         boxes = [
             {"x": 0, "y": 0, "w": 10, "h": 12, "text": "D"},
