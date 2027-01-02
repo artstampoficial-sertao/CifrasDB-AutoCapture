@@ -44,6 +44,8 @@ async def capture(payload: dict):
     """Captura e reconhece uma única URL pública autorizada."""
     from starlette.concurrency import run_in_threadpool
     from url_capture import capture_page, validate_public_url
+    if payload.get("authorized") is not True:
+        raise HTTPException(403, "Confirme no servidor que tem autorização para processar este conteúdo")
     url = str(payload.get("url", "")).strip()
     title = str(payload.get("title", ""))[:200]
     artist = str(payload.get("artist", ""))[:200]
