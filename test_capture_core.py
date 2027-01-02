@@ -67,7 +67,7 @@ class CaptureTests(unittest.TestCase):
         )
         self.assertEqual(result["key"], "D")
         self.assertEqual(result["composition"], "Autor fictício")
-        self.assertEqual(result["body"], "D     A\\nTexto sintético")
+        self.assertEqual(result["body"], "D     A\nTexto sintético")
         self.assertFalse(result["reviewed"])
 
     def test_empty(self):
