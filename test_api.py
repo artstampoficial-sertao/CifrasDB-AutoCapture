@@ -53,6 +53,18 @@ class ApiContractTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 400)
 
+    def test_ocr_rejects_payload_over_15mb_before_recognition(self):
+        oversized = b"x" * (15_000_001)
+        with patch("app.recognize") as mock_ocr:
+            response = self.client.post(
+                "/api/ocr",
+                content=oversized,
+                headers={"content-type": "application/octet-stream"},
+            )
+        self.assertEqual(response.status_code, 413)
+        self.assertIn("15 MB", response.json()["detail"])
+        mock_ocr.assert_not_called()
+
     def test_capture_rejects_localhost_before_launching_browser(self):
         response = self.client.post(
             "/api/capture",
