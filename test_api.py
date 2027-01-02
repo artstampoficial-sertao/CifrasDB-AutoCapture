@@ -17,6 +17,8 @@ class ApiContractTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("CifrasDB AutoCapture", response.text)
         self.assertIn("Capturar página autorizada", response.text)
+        self.assertIn("autorização para processar este conteúdo (link ou imagem)", response.text)
+        self.assertIn("Confirme que tem autorização para processar o conteúdo deste link", response.text)
         self.assertIn("localhost/127.0.0.1 no Android aponta para o próprio celular", response.text)
         self.assertIn("API FastAPI: acessível", response.text)
         self.assertIn("Idiomas Tesseract:", response.text)
