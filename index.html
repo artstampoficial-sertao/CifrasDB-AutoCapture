@@ -15,7 +15,7 @@ action('diag',async()=>{
  const lines=['Página aberta em: '+location.origin,'Navegador: '+(android?'Android detectado':'não identificado como Android'),'Conexão do navegador: '+(navigator.onLine?'online':'offline'),'Contexto seguro: '+(window.isSecureContext?'sim':'não'),'API FastAPI: acessível em '+new URL('/api/diagnostics',location.href).origin,'Motor OCR: '+(d.engine||'não informado'),'OCR no servidor: '+(d.ready?'disponível':'indisponível'),'Idiomas Tesseract: '+((d.languages||[]).join(', ')||'não informado')];
  if(local) lines.push('ATENÇÃO: localhost/127.0.0.1 no Android aponta para o próprio celular. Abra esta página pelo IP ou nome do computador que executa o FastAPI, na mesma rede.');
  else if(android) lines.push('Android: a API respondeu neste endereço. Se a captura de imagem falhar, confirme que o celular e o servidor estão na mesma rede e que a porta do FastAPI está liberada na rede local.');
- if(!d.ready) lines.push('Diagnóstico OCR do servidor: '+(d.reason||'verifique Tesseract e o idioma por'));
+ if(!d.ready) lines.push('Diagnóstico OCR do servidor: '+(d.reason||'verifique a instalação do Tesseract e do pacote de idioma português (por) no servidor.'));
  el('status').textContent=lines.join('\n');
 });
 action('normalize',async()=>{const d=await request('/api/normalize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:el('link').value})});source=d.url;el('link').value=source;el('status').textContent='Link normalizado. Selecione “Capturar página autorizada” para iniciar a captura individual.'});
