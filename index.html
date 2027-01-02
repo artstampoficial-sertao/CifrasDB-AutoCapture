@@ -5,7 +5,17 @@
 <script>
 const el=id=>document.getElementById(id), fields=['title','artist','key','composition','body'];
 let source='';
-async function request(url,options){const r=await fetch(url,options);const d=await r.json();if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'Falha HTTP '+r.status);return d}
+async function request(url,options){
+ let r;
+ try{r=await fetch(url,options)}catch(e){
+  const android=/Android/i.test(navigator.userAgent||'');
+  throw Error((android?'Android: ':'')+'não foi possível alcançar o servidor AutoCapture neste endereço. '+(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'No celular, localhost aponta para o próprio aparelho; use o IP do computador servidor na mesma rede.':'Verifique rede Wi-Fi, endereço, porta e se o FastAPI está ativo.'));
+ }
+ const raw=await r.text();let d={};
+ try{d=raw?JSON.parse(raw):{}}catch{throw Error('O servidor respondeu, mas não enviou JSON válido (HTTP '+r.status+'). Verifique se o endereço aponta para o FastAPI e não para uma página HTML/proxy.')}
+ if(!r.ok)throw Error(typeof d.detail==='string'?d.detail:'Falha HTTP '+r.status);
+ return d
+}
 function action(id,fn){el(id).onclick=async()=>{el(id).disabled=true;try{await fn()}catch(e){el('status').textContent=e.message+' — confira se o servidor está ativo e acessível nesta rede.'}finally{el(id).disabled=false}}}
 action('diag',async()=>{
  const d=await request('/api/diagnostics');
