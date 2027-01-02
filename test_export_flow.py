@@ -42,6 +42,39 @@ class ReviewExportBrowserTests(unittest.IsolatedAsyncioTestCase):
         cls.server.should_exit = True
         cls.thread.join(timeout=5)
 
+    async def test_url_capture_requires_authorization_before_api_request(self):
+        from playwright.async_api import async_playwright
+
+        async with async_playwright() as playwright:
+            browser = await playwright.chromium.launch(headless=True)
+            try:
+                page = await browser.new_page()
+                requests = []
+                async def capture_route(route):
+                    requests.append(route.request.post_data_json)
+                    await route.fulfill(status=200, content_type="application/json", body=json.dumps({
+                        "title": "A Tua Palavra", "artist": "Larissa Pires",
+                        "key": "D", "composition": "Autoria sintética",
+                        "body": "D       A\\nTexto de teste", "reviewed": False,
+                        "source_url": "https://example.org/authorized-fixture"
+                    }))
+                await page.route("**/api/capture", capture_route)
+                await page.goto(self.url, wait_until="domcontentloaded")
+                await page.locator("#link").fill("https://example.org/authorized-fixture")
+
+                await page.locator("#capture").click()
+                self.assertEqual(requests, [])
+                self.assertIn("Confirme que tem autorização", await page.locator("#status").inner_text())
+
+                await page.locator("#consent").check()
+                await page.locator("#capture").click()
+                self.assertEqual(len(requests), 1)
+                self.assertEqual(requests[0]["url"], "https://example.org/authorized-fixture")
+                self.assertEqual(await page.locator("#title").input_value(), "A Tua Palavra")
+                self.assertFalse(await page.locator("#reviewed").is_checked())
+            finally:
+                await browser.close()
+
     async def test_reviewed_form_exports_valid_json_and_preserves_chord_spacing(self):
         from playwright.async_api import async_playwright
 
