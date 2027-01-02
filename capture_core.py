@@ -52,9 +52,17 @@ def spatial_lines(words):
     result = []
     for _, row in rows:
         line = ""
+        cursor = 0
         for w in sorted(row, key=lambda w: w["x"]):
-            col = round((w["x"] - origin) / pitch)
-            line += " " * max(int(bool(line)), col - len(line)) + w["text"]
+            # Anchor each token to its measured pixel coordinate. Recompute the
+            # target column from the shared image origin instead of accumulating
+            # estimated token widths, which drift with proportional fonts.
+            col = max(0, round((w["x"] - origin) / pitch))
+            spaces = max(0, col - cursor)
+            if line and spaces == 0:
+                spaces = 1
+            line += " " * spaces + w["text"]
+            cursor = max(col, cursor + spaces) + len(w["text"])
         result.append(line)
     return result
 
