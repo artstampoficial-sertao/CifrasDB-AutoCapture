@@ -47,3 +47,6 @@ O teste `test_playwright_capture.py` inicia um servidor HTTP local com `tests/fi
 
 ### Teste de revisão → exportação JSON no Chromium
 O teste `test_export_flow.py` serve a interface HTML em HTTP local, abre-a no Chromium, preenche metadados e uma cifra sintética com espaçamento intencional, marca a revisão e captura o download `cifra.json`. Em seguida valida o JSON, o estado `reviewed=true`, os metadados e a preservação literal dos espaços entre acordes. Também simula uma URL compartilhada previamente normalizada e seleciona uma imagem nova: o teste garante que a exportação não herde incorretamente o `source_url` antigo. Não acessa sites externos. O teste pode ser ignorado se Chromium não estiver instalado.
+
+### Limite de upload OCR
+O endpoint `POST /api/ocr` lê o corpo em fluxo e interrompe a requisição ao ultrapassar 15 MB, respondendo HTTP 413 antes de chamar o Tesseract. O teste de regressão envia 15.000.001 bytes sintéticos e verifica tanto o status quanto a ausência de chamada ao OCR.
