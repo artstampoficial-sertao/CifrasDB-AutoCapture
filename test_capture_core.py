@@ -51,6 +51,25 @@ class CaptureTests(unittest.TestCase):
         self.assertTrue(lines[1].startswith("Worship"))
         self.assertTrue(lines[1].endswith("D"))
 
+
+    def test_chords_share_pixel_anchored_columns_across_proportional_lines(self):
+        words = [
+            dict(x=0, y=0, w=18, h=12, text="Am"),
+            dict(x=80, y=0, w=10, h=12, text="G"),
+            dict(x=0, y=24, w=65, h=12, text="Worship"),
+            dict(x=80, y=24, w=10, h=12, text="D"),
+        ]
+        lines = spatial_lines(words)
+        self.assertEqual(len(lines), 2)
+        self.assertEqual(lines[0].index("G"), lines[1].index("D"))
+
+    def test_link_normalization_keeps_nested_parentheses_and_query(self):
+        value = "Link: (https://example.org/cifra(ao-vivo)?ref=7#parte-2)."
+        self.assertEqual(
+            shared_url(value),
+            "https://example.org/cifra(ao-vivo)?ref=7#parte-2",
+        )
+
     def test_vertical_drift_does_not_merge_distinct_rows(self):
         words = [
             dict(x=0, y=0, w=10, h=12, text="C"),
