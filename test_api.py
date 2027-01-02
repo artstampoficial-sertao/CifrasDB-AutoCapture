@@ -77,6 +77,13 @@ class ApiContractTests(unittest.TestCase):
         response = self.client.post("/api/capture", json={})
         self.assertEqual(response.status_code, 400)
 
+    def test_capture_requires_server_side_authorization(self):
+        response = self.client.post(
+            "/api/capture", json={"url": "https://example.org/fixture"}
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertIn("autorização", response.json()["detail"].lower())
+
     @patch("url_capture.validate_public_url", return_value="https://example.org/fixture")
     @patch("url_capture.capture_page", new_callable=AsyncMock,
            return_value=(b"synthetic-png", "https://example.org/fixture"))
@@ -92,6 +99,7 @@ class ApiContractTests(unittest.TestCase):
             "url": "https://example.org/fixture",
             "title": "A Tua Palavra",
             "artist": "Larissa Pires",
+            "authorized": True,
         })
         self.assertEqual(response.status_code, 200)
         payload = response.json()
