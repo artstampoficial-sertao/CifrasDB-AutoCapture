@@ -36,7 +36,7 @@ Abra a interface pelo endereço HTTP(S) do servidor, não como arquivo HTML loca
 O OCR reconhece cabeçalhos explícitos `Título:` e `Artista:` antes do corpo da cifra. Os valores informados manualmente têm prioridade. Confira o tom, os espaços dos acordes e o marcador `Composição:` antes de exportar.
 
 ## Captura individual por URL
-A interface oferece **Capturar página autorizada** e a API `POST /api/capture` com JSON `{"url":"https://...","title":"","artist":""}`. O servidor usa Playwright/Chromium para abrir uma página pública, captura a página renderizada e envia o PNG ao OCR local. Links compartilhados que redirecionam para uma página pública podem funcionar; o endereço final fica em `source_url`.
+A interface oferece **Capturar página autorizada** e a API `POST /api/capture` com JSON `{"url":"https://...","title":"","artist":"","authorized":true}`. A API exige `authorized: true` no servidor e responde HTTP 403 quando a confirmação não é enviada; a caixa da interface não é a única barreira do fluxo. O servidor usa Playwright/Chromium para abrir uma página pública, captura a página renderizada e envia o PNG ao OCR local. Links compartilhados que redirecionam para uma página pública podem funcionar; o endereço final fica em `source_url`.
 
 A captura não autentica, não resolve CAPTCHA, não remove paywall e não tenta contornar bloqueios. Endereços locais/privados, credenciais embutidas e esquemas diferentes de HTTP(S) são rejeitados. Use somente páginas e imagens para as quais você tenha autorização.
 
