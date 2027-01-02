@@ -47,6 +47,15 @@ class URLCaptureValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "HTTP"):
             validate_public_url("file:///etc/passwd")
 
+
+    def test_rejects_out_of_range_port_as_bad_url(self):
+        with self.assertRaisesRegex(ValueError, "URL HTTP"):
+            validate_public_url("https://example.org:99999/song")
+
+    def test_rejects_malformed_ipv6_authority_as_bad_url(self):
+        with self.assertRaisesRegex(ValueError, "URL HTTP"):
+            validate_public_url("https://[2001:db8::1/song")
+
     @patch("url_capture.socket.getaddrinfo",
            return_value=[dns_answer("93.184.216.34"),
                          dns_answer("192.168.1.4")])
